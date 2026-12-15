@@ -13,8 +13,14 @@
 Нужен только Docker (Docker Desktop или Docker Engine с Compose v2).
 
 ```bash
-git clone <url-этого-репозитория> && cd go-marketplace
+git clone https://github.com/PGPL47yeF/go-marketplace.git && cd go-marketplace
 docker compose up -d --build
+```
+
+Проверить, что всё поднялось и работает (нужны `curl` и `jq`; тот же скрипт гоняет CI):
+
+```bash
+bash scripts/smoke.sh
 ```
 
 Через ~1 минуту всё готово:

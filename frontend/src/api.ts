@@ -84,6 +84,9 @@ export const tokens = {
   },
 };
 
+/** Событие: refresh-токен больше не действует, пользователя нужно разлогинить. */
+export const SESSION_EXPIRED = 'mp:session-expired';
+
 let refreshing: Promise<boolean> | null = null;
 
 // Обновляет пару токенов; параллельные запросы ждут один и тот же refresh.
@@ -99,6 +102,7 @@ function refreshTokens(): Promise<boolean> {
       });
       if (!res.ok) {
         tokens.clear();
+        window.dispatchEvent(new Event(SESSION_EXPIRED));
         return false;
       }
       tokens.set(await res.json());
