@@ -3,7 +3,7 @@
 Небольшой, но законченный маркетплейс: регистрация и вход по JWT, каталог с категориями, поиск и фильтры средствами PostgreSQL, фотографии товаров в MinIO, избранное, метрики и логи в Grafana.
 
 - **Backend:** Go 1.26, chi, pgx v5 + sqlc, goose, minio-go, slog, Prometheus client
-- **Хранилища:** PostgreSQL 16 (данные), MinIO (изображения)
+- **Хранилища:** PostgreSQL 16 (данные), MinIO (изображения). Официальный образ `minio/minio` удалён с Docker Hub, поэтому используется `pgsty/minio` — поддерживаемая сообществом сборка того же MinIO
 - **Frontend:** React 19 + TypeScript + Vite, отдаётся через nginx. У товаров без фото — мемная иконка своей категории (разряженный телефон, одинокий носок, драма-фикус…), в пустых состояниях и на 404 — свои мемы. Все иллюстрации нарисованы в SVG прямо в коде (`frontend/src/memes.tsx`), внешних картинок нет
 - **Наблюдаемость:** Prometheus, Grafana, Loki + Grafana Alloy
 - **Тесты:** unit-тесты с моками mockery, интеграционные тесты на Testcontainers (настоящие PostgreSQL и MinIO), CI в GitHub Actions

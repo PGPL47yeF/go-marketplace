@@ -18,7 +18,8 @@ services:
       retries: 20
 
   minio:
-    image: minio/minio:RELEASE.2025-04-22T22-12-26Z
+    # Официальный образ minio/minio удалён с Docker Hub; pgsty/minio — поддерживаемая сборка того же MinIO.
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
@@ -28,11 +29,6 @@ services:
       - "9001:9001"
     volumes:
       - minio_data:/data
-    healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
-      interval: 5s
-      timeout: 3s
-      retries: 20
 
   backend:
     build: ./backend
@@ -55,8 +51,9 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      # Готовность MinIO backend проверяет сам: несколько попыток создать бакет при старте.
       minio:
-        condition: service_healthy
+        condition: service_started
     restart: unless-stopped
 
   frontend:
