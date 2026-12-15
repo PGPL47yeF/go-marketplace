@@ -12,8 +12,8 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
         with:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
@@ -43,8 +43,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
@@ -52,9 +52,24 @@ jobs:
       - run: npm ci
       - run: npm run build
 
-  docker:
+  # Поднимает весь docker compose (как проверяющий по README) и прогоняет сквозные сценарии.
+  e2e:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Build images
-        run: docker compose build backend frontend
+      - uses: actions/checkout@v5
+
+      - name: docker compose up
+        run: docker compose up -d --build
+
+      - name: Smoke test (site, API, MinIO, Prometheus, Grafana, Loki)
+        run: bash scripts/smoke.sh
+
+      - name: Service status and logs
+        if: always()
+        run: |
+          docker compose ps -a
+          docker compose logs --no-color --tail=80
+
+      - name: docker compose down
+        if: always()
+        run: docker compose down -v
