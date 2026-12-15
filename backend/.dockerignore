@@ -1,0 +1,4 @@
+**/*_test.go
+internal/integration
+internal/service/mocks
+.mockery.yaml

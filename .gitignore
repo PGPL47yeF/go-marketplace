@@ -1,0 +1,10 @@
+.env
+node_modules/
+frontend/dist/
+backend/api
+backend/api.exe
+*.test
+coverage.out
+.idea/
+.vscode/
+.DS_Store

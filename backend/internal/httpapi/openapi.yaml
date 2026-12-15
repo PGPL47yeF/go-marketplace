@@ -1,0 +1,409 @@
+openapi: 3.0.3
+info:
+  title: Marketplace API
+  version: 1.0.0
+  description: |
+    REST API маркетплейса. Защищённые операции требуют заголовок `Authorization: Bearer <access_token>`.
+    Цены в запросах и фильтрах передаются в рублях (до копеек), в ответах — `price` (рубли) и `price_cents`.
+servers:
+  - url: /api
+tags:
+  - name: auth
+  - name: catalog
+  - name: products
+  - name: images
+  - name: favorites
+paths:
+  /auth/register:
+    post:
+      tags: [auth]
+      summary: Регистрация
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Credentials' }
+      responses:
+        '201':
+          description: Пользователь создан
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /auth/login:
+    post:
+      tags: [auth]
+      summary: Вход
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Credentials' }
+      responses:
+        '200':
+          description: Успешный вход
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+        '401': { $ref: '#/components/responses/Error' }
+  /auth/refresh:
+    post:
+      tags: [auth]
+      summary: Обновить пару токенов (refresh-токен одноразовый)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RefreshRequest' }
+      responses:
+        '200':
+          description: Новые токены
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Tokens' }
+        '401': { $ref: '#/components/responses/Error' }
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: Отозвать refresh-токен
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RefreshRequest' }
+      responses:
+        '204': { description: OK }
+  /me:
+    get:
+      tags: [auth]
+      summary: Текущий пользователь
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Пользователь
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Error' }
+  /categories:
+    get:
+      tags: [catalog]
+      summary: Список категорий
+      responses:
+        '200':
+          description: Категории
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Category' }
+  /products:
+    get:
+      tags: [catalog]
+      summary: Каталог с поиском, фильтрами, сортировкой и пагинацией
+      parameters:
+        - { $ref: '#/components/parameters/Q' }
+        - { $ref: '#/components/parameters/CategoryID' }
+        - { $ref: '#/components/parameters/MinPrice' }
+        - { $ref: '#/components/parameters/MaxPrice' }
+        - { $ref: '#/components/parameters/Sort' }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+      responses:
+        '200':
+          description: Страница товаров
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProductPage' }
+        '422': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [products]
+      summary: Создать товар
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductInput' }
+      responses:
+        '201':
+          description: Создан
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Product' }
+        '401': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /products/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/ProductID' }
+    get:
+      tags: [catalog]
+      summary: Товар
+      responses:
+        '200':
+          description: Товар
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Product' }
+        '404': { $ref: '#/components/responses/Error' }
+    put:
+      tags: [products]
+      summary: Редактировать собственный товар
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductInput' }
+      responses:
+        '200':
+          description: Обновлён
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Product' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [products]
+      summary: Удалить собственный товар (вместе с изображениями)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Удалён }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /products/{id}/images:
+    parameters:
+      - { $ref: '#/components/parameters/ProductID' }
+    post:
+      tags: [images]
+      summary: Загрузить изображение (JPEG/PNG/WebP, до 5 МБ, до 10 штук)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [image]
+              properties:
+                image: { type: string, format: binary }
+      responses:
+        '201':
+          description: Загружено
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Image' }
+        '403': { $ref: '#/components/responses/Error' }
+        '413': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /products/{id}/images/{imageID}:
+    parameters:
+      - { $ref: '#/components/parameters/ProductID' }
+      - name: imageID
+        in: path
+        required: true
+        schema: { type: integer, format: int64 }
+    delete:
+      tags: [images]
+      summary: Удалить изображение
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Удалено }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /products/{id}/favorite:
+    parameters:
+      - { $ref: '#/components/parameters/ProductID' }
+    put:
+      tags: [favorites]
+      summary: Добавить в избранное
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: OK }
+        '404': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [favorites]
+      summary: Убрать из избранного
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: OK }
+  /me/products:
+    get:
+      tags: [products]
+      summary: Мои товары (те же фильтры, что и у каталога)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/Q' }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+      responses:
+        '200':
+          description: Страница товаров
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProductPage' }
+  /me/favorites:
+    get:
+      tags: [favorites]
+      summary: Избранные товары
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+      responses:
+        '200':
+          description: Страница товаров
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProductPage' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    ProductID:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer, format: int64 }
+    Q:
+      name: q
+      in: query
+      description: Подстрока названия, без учёта регистра
+      schema: { type: string, maxLength: 100 }
+    CategoryID:
+      name: category_id
+      in: query
+      schema: { type: integer, format: int64 }
+    MinPrice:
+      name: min_price
+      in: query
+      description: Минимальная цена, ₽
+      schema: { type: number }
+    MaxPrice:
+      name: max_price
+      in: query
+      description: Максимальная цена, ₽
+      schema: { type: number }
+    Sort:
+      name: sort
+      in: query
+      schema:
+        type: string
+        enum: [newest, oldest, price_asc, price_desc]
+        default: newest
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    PageSize:
+      name: page_size
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+  responses:
+    Error:
+      description: Ошибка
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Credentials:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 8, maxLength: 72 }
+    RefreshRequest:
+      type: object
+      required: [refresh_token]
+      properties:
+        refresh_token: { type: string }
+    Tokens:
+      type: object
+      properties:
+        access_token: { type: string }
+        refresh_token: { type: string }
+        token_type: { type: string, example: Bearer }
+        expires_in: { type: integer, description: секунды }
+    AuthResponse:
+      allOf:
+        - $ref: '#/components/schemas/Tokens'
+        - type: object
+          properties:
+            user: { $ref: '#/components/schemas/User' }
+    User:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        email: { type: string }
+        created_at: { type: string, format: date-time }
+    Category:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        slug: { type: string }
+        name: { type: string }
+    Image:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        url: { type: string }
+        content_type: { type: string }
+        size_bytes: { type: integer }
+        position: { type: integer }
+        created_at: { type: string, format: date-time }
+    ProductInput:
+      type: object
+      required: [title, price, category_id]
+      properties:
+        title: { type: string, minLength: 3, maxLength: 200 }
+        description: { type: string, maxLength: 5000 }
+        price: { type: number, description: Цена в рублях, exclusiveMinimum: true, minimum: 0 }
+        category_id: { type: integer, format: int64 }
+    Product:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        description: { type: string }
+        price: { type: number }
+        price_cents: { type: integer, format: int64 }
+        category: { $ref: '#/components/schemas/Category' }
+        seller:
+          type: object
+          properties:
+            id: { type: integer, format: int64 }
+            email: { type: string }
+        images:
+          type: array
+          items: { $ref: '#/components/schemas/Image' }
+        is_favorite: { type: boolean }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    ProductPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Product' }
+        total: { type: integer, format: int64 }
+        page: { type: integer }
+        page_size: { type: integer }
+        total_pages: { type: integer }
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string, example: validation_error }
+            message: { type: string }
+            fields:
+              type: object
+              additionalProperties: { type: string }

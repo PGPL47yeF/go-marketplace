@@ -1,0 +1,12 @@
+# mockery v3: go install github.com/vektra/mockery/v3@v3.9.2 && mockery
+template: testify
+dir: "internal/service/mocks"
+pkgname: mocks
+filename: "{{.InterfaceName | snakecase}}.go"
+structname: "{{.InterfaceName}}"
+packages:
+  marketplace/internal/service:
+    interfaces:
+      UserRepository: {}
+      ProductRepository: {}
+      ImageStorage: {}
